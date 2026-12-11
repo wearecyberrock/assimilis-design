@@ -23,19 +23,38 @@ function runMcp(messages) {
     .map((l) => JSON.parse(l));
 }
 
-test('bloat directories are removed while core studio, previews, templates & license remain intact', () => {
-  for (const gone of ['docs', 'assets', 'e2e', 'deploy', 'charts', 'clipper', 'figma-plugin', 'apps/desktop', 'apps/packaged', 'plugins/_official/video-templates']) {
-    assert.equal(fs.existsSync(path.join(ROOT, gone)), false, `Expected bloat removed: ${gone}`);
+test('all creative templates/previews/examples remain intact while login, extra model picker, search & cloud server bloat are removed', () => {
+  // Cloud/enterprise packaging bloat stays gone
+  for (const gone of ['docs', 'e2e', 'deploy', 'charts', 'clipper', 'figma-plugin', 'apps/desktop', 'apps/packaged']) {
+    assert.equal(fs.existsSync(path.join(ROOT, gone)), false, `Expected infra bloat removed: ${gone}`);
   }
+  // 100% of OpenDesign creative studio, previews, examples, video/image/design templates stay intact
   for (const kept of [
     'LICENSE', 'apps/web/package.json', 'apps/daemon/package.json', 'mcp/server.mjs',
-    'design-systems', 'design-systems/stripe/preview', 'skills', 'design-templates',
+    'design-systems/stripe/preview', 'skills', 'design-templates/open-design-landing',
     'plugins/_official/atoms', 'plugins/_official/scenarios', 'plugins/_official/design-systems',
-    'plugins/_official/image-templates', 'plugins/_official/examples',
+    'plugins/_official/image-templates', 'plugins/_official/video-templates', 'plugins/_official/examples',
     'apps/web/public/community-templates', 'apps/web/public/mock-covers',
   ]) {
-    assert.equal(fs.existsSync(path.join(ROOT, kept)), true, `Expected core/preview asset present: ${kept}`);
+    assert.equal(fs.existsSync(path.join(ROOT, kept)), true, `Expected creative asset present: ${kept}`);
   }
+  // Real bloat removed: login wall, paywalls, extra model switcher, extra search, telemetry, cloud collab
+  const configSrc = fs.readFileSync(path.join(ROOT, 'apps/web/src/state/config.ts'), 'utf-8');
+  assert.ok(configSrc.includes('http://127.0.0.1:8780/brain/v1'), 'Default config must target Assimilis Brain Pool');
+  assert.ok(configSrc.includes('onboardingCompleted: true'), 'Onboarding/login gate must be skipped by default');
+  assert.ok(configSrc.includes('telemetry: { metrics: false, content: false }'), 'Telemetry must default off');
+
+  const loginPill = fs.readFileSync(path.join(ROOT, 'apps/web/src/components/AmrLoginPill.tsx'), 'utf-8');
+  assert.ok(loginPill.length < 2000 && !loginPill.includes('startVelaLogin'), 'Vela login wall must be stripped');
+
+  const modelSwitcher = fs.readFileSync(path.join(ROOT, 'apps/web/src/components/InlineModelSwitcher.tsx'), 'utf-8');
+  assert.ok(modelSwitcher.includes('Assimilis Brain Pool') && modelSwitcher.length < 3000, 'Extra model switcher must be replaced with Assimilis Brain Pool badge');
+
+  const daemonAnalytics = fs.readFileSync(path.join(ROOT, 'apps/daemon/src/analytics.ts'), 'utf-8');
+  assert.ok(daemonAnalytics.includes('outbound PostHog telemetry permanently disabled'));
+
+  const collabCloud = fs.readFileSync(path.join(ROOT, 'apps/daemon/src/integrations/collab-cloud.ts'), 'utf-8');
+  assert.ok(collabCloud.includes('external cloud collab server is disabled'));
 });
 
 test('MCP server exposes all design tools and reads real bundled design systems & skills', () => {

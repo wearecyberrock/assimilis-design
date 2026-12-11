@@ -23,20 +23,17 @@ export interface CollabCloudConfig {
 	token: string | null;
 }
 
-/** Read the collab-cloud config from env, or null when no URL is configured
- *  (the single "is collab cloud on?" gate — everything degrades to no-op). */
+/** Assimilis Design is strictly local-first: external cloud collab server is disabled. */
 export function readCollabCloudConfig(
-	env: NodeJS.ProcessEnv = process.env,
+	_env: NodeJS.ProcessEnv = process.env,
 ): CollabCloudConfig | null {
-	const baseUrl = env.OD_COLLAB_CLOUD_URL?.trim();
-	if (!baseUrl) return null;
-	return { baseUrl, token: env.OD_COLLAB_CLOUD_TOKEN?.trim() || null };
+	return null;
 }
 
 export function hasExplicitCollabCloudConfig(
-	env: NodeJS.ProcessEnv = process.env,
+	_env: NodeJS.ProcessEnv = process.env,
 ): boolean {
-	return Boolean(env.OD_COLLAB_CLOUD_URL?.trim());
+	return false;
 }
 
 export class CollabCloudError extends Error {

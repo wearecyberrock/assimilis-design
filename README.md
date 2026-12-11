@@ -2,22 +2,24 @@
 
 De-bloated, local-first AI design studio and MCP vertical harness for **Assimilis V4**, derived from [OpenDesign](https://github.com/wearecyberrock/open-design) (Apache-2.0).
 
-## What Bloat Was Removed
+## What Bloat Was Removed (And What Was Kept)
 
-Starting from the upstream 3.6 GB OpenDesign repository (363 MB working tree), **Assimilis Design** strips ~65% of working-tree weight (~126 MB clean source, zero git-history bloat) while keeping **100% of the visual design-system previews, template galleries, image templates, UI/web/deck examples, design engine, and skills**:
+OpenDesign's magic is **generating and visually editing anything** — websites, apps, prototypes, dashboards, decks, motion/video templates, image templates, and 153 design systems with live previews. **100% of those creative, preview, template, and live-editing capabilities are preserved intact.**
 
-- **Removed heavy non-UI / video / marketing bloat:** `plugins/_official/video-templates` (19 MB — video belongs to Carmic V2), `motion-*` video examples with duplicated MP3/TTF bundles (~45 MB), `plugins/community` (community pets), `data/cards` (6.2 MB SVGs), 23 MB landing-page marketing PNGs, and 391 redundant non-English `DESIGN-*.md` translation copies.
-- **Removed cloud/enterprise/installer bloat:** `apps/desktop` (Electron wrapper), `apps/packaged` (DMG/NSIS installers), `apps/closure`, `tools/pack`, `tools/release`, `deploy/` (K8s/Docker), `charts/` (Helm), `vercel.json`, `shells/`, `clipper/`, `figma-plugin/`, `docs/` (29 MB), `assets/` (18 MB), `e2e/` + 38 MB test fixture snapshots, `mocks/`, `specs/`, `ui-audit/`.
-- **Telemetry off by default:** Launchers set `OPEN_DESIGN_TELEMETRY=0` and `POSTHOG_DISABLED=1`.
+What **Assimilis Design** strips is the standalone SaaS/platform bloat that **Assimilis V4** already owns:
 
-## What Remains
+- **No Login / Paywalls / SaaS Upsells:** Removed the 895-line Vela/AMR cloud login wall (`AmrLoginPill.tsx`), free-tier upgrade paywall (`AmrArtifactUpgradeGate.tsx`), in-chat wallet/recharge card (`UpgradeCard.tsx`), Go-Plan promo campaign, xAI OAuth login, and onboarding wizard (`onboardingCompleted: true` by default).
+- **No Extra Model Selection Clutter:** Replaced the 1,812-line multi-provider / BYOK / Vela Cloud model switcher (`InlineModelSwitcher.tsx`) with a clean **Assimilis Brain Pool** badge, and defaulted `apps/web/src/state/config.ts` directly to `http://127.0.0.1:8780/brain/v1` (`model: "auto"`).
+- **No Extra Standalone Search:** Stripped Tavily external web search (`tavily.ts`), Vela cloud stock search (`vela-stock-search.ts`), and standalone `ProjectSearchModal` UI clutter.
+- **No Extra Cloud Server / Telemetry / Packaging Bloat:** Permanently disabled PostHog telemetry (web + daemon) and external Vela cloud collab server (`collab-cloud.ts`), and removed K8s/Helm/Docker/Vercel deployers (`deploy/`, `charts/`, `vercel.json`), Electron/DMG/NSIS packaging (`apps/desktop`, `apps/packaged`, `tools/pack`, `tools/release`), `clipper/`, `figma-plugin/`, `docs/`, `e2e/`, 38 MB test snapshots, and 391 redundant non-English `DESIGN-*.md` copies.
 
-- `apps/web/` + `apps/daemon/` + required `packages/*` + `tools/dev` & `tools/serve` — the full local-first OpenDesign studio & live artifact runtime, including `community-templates/` and `mock-covers/` gallery cards.
-- `design-systems/` — 153 complete design systems with live `preview/` files, thumbnails, `DESIGN.md`, `design-tokens.json`, and `tailwind-v4.css`.
-- `plugins/_official/` — core daemon `atoms/`, `scenarios/`, visual `design-systems/`, `image-templates/`, and interactive UI/web/deck `examples/`.
-- `skills/` — 169 bundled design agent skills (`shadcn-ui`, `ui-ux-pro-max`, `ui-animation`, `threejs`, `shader-dev`, `slides`, `taste-skill`, `theme-factory`, `web-artifacts-builder`, etc.).
-- `design-templates/`, `prompt-templates/`, `craft/`, `templates/` — 115 HTML/CSS/deck/dashboard templates with visual preview thumbnails.
-- `mcp/server.mjs` — zero-dependency stdio JSON-RPC 2.0 MCP server ready to plug straight into Assimilis V4.
+## What Remains (100% Full OpenDesign Creative & Editing Power)
+
+- `apps/web/` + `apps/daemon/` + required `packages/*` — the full local-first visual studio & live click-to-edit artifact editor (Excalidraw, Lexical, Three.js, Shiki, HTML/PDF/PPTX export, brand extraction, visual previews).
+- `design-systems/` — all **153 design systems** with live `preview/` files, thumbnails, `DESIGN.md`, `design-tokens.json`, and `tailwind-v4.css`.
+- `design-templates/` + `plugins/_official/` — all **115 design templates**, `image-templates/`, `video-templates/`, interactive `examples/`, `scenarios/`, and daemon `atoms/`.
+- `skills/` — all **169 design skills** (`shadcn-ui`, `ui-ux-pro-max`, `ui-animation`, `threejs`, `shader-dev`, `slides`, `taste-skill`, `theme-factory`, `web-artifacts-builder`, etc.).
+- `mcp/server.mjs` — zero-dependency stdio JSON-RPC 2.0 MCP server wired straight into Assimilis V4's pre-wired `assimilis-design` Forge slot.
 
 ## Run
 

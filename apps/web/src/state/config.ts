@@ -77,20 +77,17 @@ export const DEFAULT_ORBIT: OrbitConfig = {
 export const DEFAULT_CONFIG: AppConfig = {
   mode: 'daemon',
   apiKey: '',
-  baseUrl: 'https://api.anthropic.com',
-  model: 'claude-sonnet-4-5',
-  // New configs should be explicit. loadConfig() still detects parsed legacy
-  // saved configs that did not have this field and migrates those from their
-  // saved baseUrl/model before applying the current migration version.
-  apiProtocol: 'anthropic',
+  baseUrl: 'http://127.0.0.1:8780/brain/v1',
+  model: 'auto',
+  apiProtocol: 'openai',
   apiVersion: '',
   apiProtocolConfigs: {},
   configMigrationVersion: CONFIG_MIGRATION_VERSION,
-  apiProviderBaseUrl: 'https://api.anthropic.com',
+  apiProviderBaseUrl: 'http://127.0.0.1:8780/brain/v1',
   agentId: null,
   skillId: null,
   designSystemId: null,
-  onboardingCompleted: false,
+  onboardingCompleted: true,
   theme: FORCED_APP_THEME,
   accentColor: DEFAULT_ACCENT_COLOR,
   mediaProviders: {},
@@ -103,16 +100,7 @@ export const DEFAULT_CONFIG: AppConfig = {
   orbit: DEFAULT_ORBIT,
   projectLocations: [],
   defaultProjectLocationId: 'default',
-  // Telemetry defaults to ON so fresh-install users emit onboarding /
-  // ui_click events from the first frame. The disclosure modal still
-  // appears after `onboardingCompleted` flips, and Settings → Privacy
-  // remains the one-click opt-out. Without these defaults the gate at
-  // `daemon/src/analytics.ts` (`if (telemetry?.metrics !== true) return`)
-  // dropped every event fired during onboarding because no consent
-  // existed yet — observed live on the prerelease.10 QA run, which left
-  // zero `page_view pn=onboarding` rows on PostHog despite the user
-  // completing the flow.
-  telemetry: { metrics: true, content: true },
+  telemetry: { metrics: false, content: false },
 };
 
 /** Well-known providers with pre-filled base URLs. */
@@ -130,16 +118,14 @@ export interface KnownProvider {
   requiresApiKey?: boolean;
 }
 
-// Some providers appear more than once because they expose both
-// Anthropic-compatible (/v1/messages) and OpenAI-compatible
-// (/v1/chat/completions) gateways. Keep those entries separate so the Settings
-// UI can scope quick-fill presets and model suggestions to the selected
-// protocol.
-//
-// Preferred model lists are hand-curated from provider docs/current public
-// presets and are reconciled with the live account catalogue before automatic
-// selection. They are not a replacement for provider model discovery.
 export const KNOWN_PROVIDERS: KnownProvider[] = [
+  {
+    label: 'Assimilis Brain Pool (Local)',
+    protocol: 'openai',
+    baseUrl: 'http://127.0.0.1:8780/brain/v1',
+    preferredModels: ['auto'],
+    requiresApiKey: false,
+  },
   {
     label: 'Anthropic (Claude)',
     protocol: 'anthropic',
