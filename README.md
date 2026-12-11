@@ -4,18 +4,19 @@ De-bloated, local-first AI design studio and MCP vertical harness for **Assimili
 
 ## What Bloat Was Removed
 
-Starting from the upstream 3.6 GB OpenDesign repository (363 MB working tree), **Assimilis Design** strips >74% of working-tree weight (~95 MB clean source, zero git-history bloat) while keeping 100% of the design engine, web studio, design systems, templates, and skills:
+Starting from the upstream 3.6 GB OpenDesign repository (363 MB working tree), **Assimilis Design** strips ~65% of working-tree weight (~126 MB clean source, zero git-history bloat) while keeping **100% of the visual design-system previews, template galleries, image templates, UI/web/deck examples, design engine, and skills**:
 
-- **Removed demo/media/plugin bloat:** `plugins/_official/examples` (79 MB), `plugins/_official/video-templates` (19 MB — video belongs to Carmic V2), `plugins/community` (community pets), `data/cards` (6.2 MB SVGs), preview PNG/GIF/MP4 dumps inside `design-systems/` and `design-templates/`, and 391 redundant non-English `DESIGN-*.md` translation copies.
+- **Removed heavy non-UI / video / marketing bloat:** `plugins/_official/video-templates` (19 MB — video belongs to Carmic V2), `motion-*` video examples with duplicated MP3/TTF bundles (~45 MB), `plugins/community` (community pets), `data/cards` (6.2 MB SVGs), 23 MB landing-page marketing PNGs, and 391 redundant non-English `DESIGN-*.md` translation copies.
 - **Removed cloud/enterprise/installer bloat:** `apps/desktop` (Electron wrapper), `apps/packaged` (DMG/NSIS installers), `apps/closure`, `tools/pack`, `tools/release`, `deploy/` (K8s/Docker), `charts/` (Helm), `vercel.json`, `shells/`, `clipper/`, `figma-plugin/`, `docs/` (29 MB), `assets/` (18 MB), `e2e/` + 38 MB test fixture snapshots, `mocks/`, `specs/`, `ui-audit/`.
 - **Telemetry off by default:** Launchers set `OPEN_DESIGN_TELEMETRY=0` and `POSTHOG_DISABLED=1`.
 
 ## What Remains
 
-- `apps/web/` + `apps/daemon/` + required `packages/*` + `tools/dev` & `tools/serve` — the full local-first OpenDesign studio & live artifact runtime.
-- `design-systems/` — 150+ complete design systems (`DESIGN.md`, `design-tokens.json`, `tailwind-v4.css`, component manifests).
-- `skills/` — bundled design agent skills (`shadcn-ui`, `ui-ux-pro-max`, `ui-animation`, `threejs`, `shader-dev`, `slides`, `taste-skill`, `theme-factory`, `web-artifacts-builder`, etc.).
-- `design-templates/`, `prompt-templates/`, `craft/`, `templates/` — clean HTML/CSS/prompt templates.
+- `apps/web/` + `apps/daemon/` + required `packages/*` + `tools/dev` & `tools/serve` — the full local-first OpenDesign studio & live artifact runtime, including `community-templates/` and `mock-covers/` gallery cards.
+- `design-systems/` — 153 complete design systems with live `preview/` files, thumbnails, `DESIGN.md`, `design-tokens.json`, and `tailwind-v4.css`.
+- `plugins/_official/` — core daemon `atoms/`, `scenarios/`, visual `design-systems/`, `image-templates/`, and interactive UI/web/deck `examples/`.
+- `skills/` — 169 bundled design agent skills (`shadcn-ui`, `ui-ux-pro-max`, `ui-animation`, `threejs`, `shader-dev`, `slides`, `taste-skill`, `theme-factory`, `web-artifacts-builder`, etc.).
+- `design-templates/`, `prompt-templates/`, `craft/`, `templates/` — 115 HTML/CSS/deck/dashboard templates with visual preview thumbnails.
 - `mcp/server.mjs` — zero-dependency stdio JSON-RPC 2.0 MCP server ready to plug straight into Assimilis V4.
 
 ## Run

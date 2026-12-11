@@ -23,12 +23,18 @@ function runMcp(messages) {
     .map((l) => JSON.parse(l));
 }
 
-test('bloat directories are removed while core studio & license remain intact', () => {
-  for (const gone of ['docs', 'assets', 'e2e', 'deploy', 'charts', 'clipper', 'figma-plugin', 'plugins', 'apps/desktop', 'apps/packaged']) {
+test('bloat directories are removed while core studio, previews, templates & license remain intact', () => {
+  for (const gone of ['docs', 'assets', 'e2e', 'deploy', 'charts', 'clipper', 'figma-plugin', 'apps/desktop', 'apps/packaged', 'plugins/_official/video-templates']) {
     assert.equal(fs.existsSync(path.join(ROOT, gone)), false, `Expected bloat removed: ${gone}`);
   }
-  for (const kept of ['LICENSE', 'apps/web/package.json', 'apps/daemon/package.json', 'mcp/server.mjs', 'design-systems', 'skills', 'design-templates']) {
-    assert.equal(fs.existsSync(path.join(ROOT, kept)), true, `Expected core asset present: ${kept}`);
+  for (const kept of [
+    'LICENSE', 'apps/web/package.json', 'apps/daemon/package.json', 'mcp/server.mjs',
+    'design-systems', 'design-systems/stripe/preview', 'skills', 'design-templates',
+    'plugins/_official/atoms', 'plugins/_official/scenarios', 'plugins/_official/design-systems',
+    'plugins/_official/image-templates', 'plugins/_official/examples',
+    'apps/web/public/community-templates', 'apps/web/public/mock-covers',
+  ]) {
+    assert.equal(fs.existsSync(path.join(ROOT, kept)), true, `Expected core/preview asset present: ${kept}`);
   }
 });
 

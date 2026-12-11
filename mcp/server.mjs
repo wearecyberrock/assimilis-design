@@ -63,6 +63,8 @@ function listDesignSystems(args = {}) {
     const desc = manifest.description || manifest.summary || '';
     const hay = `${slug} ${name} ${desc} ${(manifest.tags || []).join(' ')}`.toLowerCase();
     if (q && !hay.includes(q)) continue;
+    const previewDir = path.join(dir, 'preview');
+    const previews = fs.existsSync(previewDir) ? fs.readdirSync(previewDir).slice(0, 8) : [];
     items.push({
       id: slug,
       name,
@@ -70,6 +72,7 @@ function listDesignSystems(args = {}) {
       hasDesignMd: fs.existsSync(path.join(dir, 'DESIGN.md')),
       hasTokens: fs.existsSync(path.join(dir, 'design-tokens.json')),
       hasTailwind: fs.existsSync(path.join(dir, 'tailwind-v4.css')),
+      previews,
     });
   }
   return { total: items.length, design_systems: items.slice(0, limit) };
@@ -81,12 +84,15 @@ function readDesignSystem(args = {}) {
   if (!fs.existsSync(dir)) throw new Error(`Design system not found: ${slug}`);
   const includeTokens = args.include_tokens !== false;
   const maxChars = Math.max(1000, Math.min(60000, Number(args.max_chars || 16000)));
+  const previewDir = path.join(dir, 'preview');
+  const previews = fs.existsSync(previewDir) ? fs.readdirSync(previewDir) : [];
   return {
     id: slug,
     manifest: readJsonSafe(path.join(dir, 'manifest.json')),
     design_md: readTextSafe(path.join(dir, 'DESIGN.md'), maxChars),
     tailwind_css: readTextSafe(path.join(dir, 'tailwind-v4.css'), 8000),
     tokens: includeTokens ? readJsonSafe(path.join(dir, 'design-tokens.json')) : undefined,
+    previews,
   };
 }
 
