@@ -55,6 +55,15 @@ test('all creative templates/previews/examples remain intact while login, extra 
 
   const collabCloud = fs.readFileSync(path.join(ROOT, 'apps/daemon/src/integrations/collab-cloud.ts'), 'utf-8');
   assert.ok(collabCloud.includes('external cloud collab server is disabled'));
+
+  // Rebrand + Assimilis Dark theme verification
+  const layout = fs.readFileSync(path.join(ROOT, 'apps/web/app/layout.tsx'), 'utf-8');
+  assert.ok(layout.includes("title: 'Assimilis Design'") && layout.includes("data-theme='dark'") && layout.includes('assimilis-dark.css'));
+  const appearance = fs.readFileSync(path.join(ROOT, 'apps/web/src/state/appearance.ts'), 'utf-8');
+  assert.ok(appearance.includes("FORCED_APP_THEME = 'dark'"));
+  const enLocale = fs.readFileSync(path.join(ROOT, 'apps/web/src/i18n/locales/en.ts'), 'utf-8');
+  assert.ok(enLocale.includes("'app.brand': 'Assimilis Design'"));
+  assert.equal(fs.existsSync(path.join(ROOT, 'apps/web/src/styles/assimilis-dark.css')), true);
 });
 
 test('MCP server exposes all design tools and reads real bundled design systems & skills', () => {
