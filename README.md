@@ -79,6 +79,7 @@ args = ['C:\Users\shaki\Desktop\Assimilis-Design\mcp\server.mjs']
 | `ASSIMILIS_PROVIDER_URL` | `http://127.0.0.1:8780/api/public/assimilis/v1` | Where models come from |
 | `ASSIMILIS_PROVIDER_KEY` | read from Assimilis settings | Bearer key for that provider |
 | `ASSIMILIS_PROVIDER_KEY_FILE` | — | Other path to `assimilis-provider-key.json` |
+| `ASSIMILIS_DESIGN_MODEL` | `auto:general` (the model set in Assimilis Settings) | Model for `generate_design`. Plain `auto` is not used: Assimilis reads a picture-heavy brief as an image job |
 | `ASSIMILIS_DESIGN_PORT` | `4181` | Daemon port |
 | `ASSIMILIS_DESIGN_NO_AUTOSTART` | — | `1` = never start the daemon, only use a running one |
 | `ASSIMILIS_DESIGN_BROWSER` | Edge, then Chrome | Browser used for exports |

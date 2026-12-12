@@ -157,7 +157,7 @@ export async function generateDesign(args = {}) {
   ].filter((l) => l !== null).join('\n');
 
   const started = Date.now();
-  const answer = await chat({ system, user, model: args.model || 'auto', maxTokens: Number(args.max_tokens || 24000) });
+  const answer = await chat({ system, user, model: args.model || undefined, maxTokens: Number(args.max_tokens || 24000) });
   const got = extractHtml(answer.text);
   if (!got) throw new Error(`The model answered without an HTML artifact. First 300 chars: ${answer.text.slice(0, 300)}`);
 

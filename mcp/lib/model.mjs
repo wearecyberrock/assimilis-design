@@ -53,15 +53,22 @@ export async function modelStatus() {
   }
 }
 
-/** One non-streaming chat completion. Returns the assistant text and the model that answered. */
-export async function chat({ system, user, model = 'auto', maxTokens = 16000, timeoutMs = 600_000 }) {
+/** Designs are written as HTML/SVG code, so they need a text model. Plain "auto" reads the brief, and a picture-heavy
+ * brief ("flat vector illustration, glowing planet") gets routed to an image model; "auto:general" is the model set in
+ * Assimilis's Settings. ASSIMILIS_DESIGN_MODEL overrides it. */
+export const DEFAULT_MODEL = process.env.ASSIMILIS_DESIGN_MODEL || 'auto:general';
+
+/** One chat completion, streamed: text arrives as it is written, so a long deck never hits Node fetch's 300 s
+ * wait-for-headers limit. Returns the assistant text and the model that answered. */
+export async function chat({ system, user, model = DEFAULT_MODEL, maxTokens = 16000, timeoutMs = 600_000 }) {
+  if (!model || /^(assimilis-)?auto$/i.test(String(model).trim())) model = DEFAULT_MODEL;
   const r = await fetch(`${ASSIMILIS_BASE}/chat/completions`, {
     method: 'POST',
     headers: headers(),
     signal: AbortSignal.timeout(timeoutMs),
     body: JSON.stringify({
       model,
-      stream: false,
+      stream: true,
       max_tokens: maxTokens,
       messages: [
         { role: 'system', content: system },
@@ -69,11 +76,40 @@ export async function chat({ system, user, model = 'auto', maxTokens = 16000, ti
       ],
     }),
   });
-  const text = await r.text();
-  if (!r.ok) throw new Error(`Assimilis chat -> ${r.status}: ${text.slice(0, 400)}`);
-  const data = JSON.parse(text);
-  const content = data?.choices?.[0]?.message?.content;
-  const out = Array.isArray(content) ? content.map((c) => c.text || '').join('') : String(content || '');
+  if (!r.ok) throw new Error(`Assimilis chat -> ${r.status}: ${(await r.text()).slice(0, 400)}`);
+  let out = '';
+  let answered = model;
+  let usage = null;
+  const take = (line) => {
+    if (!line.startsWith('data:')) return;
+    const raw = line.slice(5).trim();
+    if (!raw || raw === '[DONE]') return;
+    let frame;
+    try { frame = JSON.parse(raw); } catch { return; }
+    if (frame.error) throw new Error(`Assimilis chat: ${JSON.stringify(frame.error).slice(0, 400)}`);
+    if (frame.model) answered = frame.model;
+    if (frame.usage) usage = frame.usage;
+    const piece = frame?.choices?.[0]?.delta?.content ?? frame?.choices?.[0]?.message?.content;
+    if (typeof piece === 'string') out += piece;
+  };
+  if ((r.headers.get('content-type') || '').includes('text/event-stream')) {
+    const decoder = new TextDecoder();
+    let buf = '';
+    for await (const chunk of r.body) {
+      buf += decoder.decode(chunk, { stream: true });
+      let nl;
+      while ((nl = buf.indexOf('\n')) >= 0) { take(buf.slice(0, nl).trim()); buf = buf.slice(nl + 1); }
+    }
+    take(buf.trim());
+  } else {
+    const data = JSON.parse(await r.text());
+    const content = data?.choices?.[0]?.message?.content;
+    out = Array.isArray(content) ? content.map((c) => c.text || '').join('') : String(content || '');
+    answered = data.model || model;
+    usage = data.usage || null;
+  }
+  const failed = out.match(/^\s*\[Error: ([^\]]*)\]\s*$/);
+  if (failed) throw new Error(`Assimilis chat: ${failed[1]}`);
   if (!out.trim()) throw new Error('Assimilis returned an empty answer.');
-  return { text: out, model: data.model || model, usage: data.usage || null };
+  return { text: out, model: answered, usage };
 }

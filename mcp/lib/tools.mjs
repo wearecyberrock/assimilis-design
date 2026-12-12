@@ -54,7 +54,7 @@ async function studioStatus() {
 export const TOOLS = [
   // ---------- status + catalog (no daemon needed) ----------
   { name: 'studio_status', description: 'Health check: daemon URL and whether it runs, Assimilis model provider reachability, and counts of bundled design systems, skills and templates. Never starts anything.', inputSchema: S(), handler: studioStatus },
-  { name: 'list_models', description: 'List the models Assimilis offers for design generation (from /api/public/assimilis/v1/models). Pass an id as model to generate_design; "auto" lets Assimilis pick.', inputSchema: S(), handler: async () => ({ models: await listModels() }) },
+  { name: 'list_models', description: 'List the models Assimilis offers for design generation (from /api/public/assimilis/v1/models). Pass an id as model to generate_design; "auto" uses the model set in Assimilis Settings.', inputSchema: S(), handler: async () => ({ models: await listModels() }) },
   { name: 'list_design_systems', description: 'Search bundled design systems (brand tokens, DESIGN.md, Tailwind v4 CSS). Returns ids to pass as design_system.', inputSchema: S({ query: str('Words to match in id, name, description or tags.'), limit: int('Max results, default 50.') }), handler: catalog.listDesignSystems },
   { name: 'read_design_system', description: 'Read one design system (its DESIGN.md, tokens and Tailwind CSS).', inputSchema: S({ id: str('Design system id.'), include_tokens: { type: 'boolean' }, max_chars: int('Cap for DESIGN.md text.') }, ['id']), handler: catalog.readDesignSystem },
   { name: 'list_design_skills', description: 'Search bundled design skills on disk (SKILL.md playbooks). Returns ids to pass as skill.', inputSchema: S({ query: str('Words to match.'), limit: int('Max results.') }), handler: catalog.listDesignSkills },
@@ -73,7 +73,7 @@ export const TOOLS = [
       slides: int('Slide count for decks (default from the brief, else 8).'),
       design_system: str('Optional design system id from list_design_systems.'),
       skill: str('Optional skill id from list_design_skills (default chosen per kind).'),
-      model: str('Assimilis model id from list_models (default "auto").'),
+      model: str('Assimilis model id from list_models (default: the model set in Assimilis Settings).'),
       title: str('Optional title for the project.'),
       notes: str('Optional extra direction: palette, mood, audience, must-have content.'),
       project_id: str('Optional existing project to write into instead of making a new one.'),
