@@ -9,16 +9,17 @@ const ACCENT_VARS = [
   '--accent-hover',
 ] as const;
 
-export const DEFAULT_ACCENT_COLOR = '#78ffe2';
+export const DEFAULT_ACCENT_COLOR = '#353535';
 export const ACCENT_SWATCHES = [
   DEFAULT_ACCENT_COLOR,
-  '#e61478',
-  '#3d8c6e',
-  '#5e8bff',
-  '#9051e1',
-  '#ffba12',
-  '#ff7528',
-  '#ededed',
+  '#202020',
+  '#848484',
+  '#87ea5c',
+  '#0d5400',
+  '#1A74FF',
+  '#FFBA12',
+  '#FF7528',
+  '#F04142',
 ] as const;
 
 export function normalizeAccentColor(value: unknown): string | null {
@@ -27,8 +28,13 @@ export function normalizeAccentColor(value: unknown): string | null {
   return /^#[0-9a-fA-F]{6}$/.test(trimmed) ? trimmed.toLowerCase() : null;
 }
 
+// The mint accent was the default of a short-lived forced dark theme; on the light studio it is unreadable, so a
+// saved one falls back to the default (keep in sync with the pre-hydration script in app/layout.tsx).
+const RETIRED_DARK_ACCENT = '#78ffe2';
+
 export function resolveAccentColor(value: unknown): string {
-  return normalizeAccentColor(value) ?? DEFAULT_ACCENT_COLOR;
+  const normalized = normalizeAccentColor(value);
+  return normalized && normalized !== RETIRED_DARK_ACCENT ? normalized : DEFAULT_ACCENT_COLOR;
 }
 
 function accentVars(accentColor: string): Record<(typeof ACCENT_VARS)[number], string> {
@@ -36,17 +42,35 @@ function accentVars(accentColor: string): Record<(typeof ACCENT_VARS)[number], s
     '--accent': accentColor,
     // Keep these mix ratios in sync with the pre-hydration script in app/layout.tsx.
     '--accent-strong': `color-mix(in srgb, ${accentColor} 82%, var(--text-strong))`,
-    '--accent-soft': `color-mix(in srgb, ${accentColor} 14%, var(--bg-subtle))`,
-    '--accent-tint': `color-mix(in srgb, ${accentColor} 8%, var(--bg-panel))`,
+    '--accent-soft': `color-mix(in srgb, ${accentColor} 12%, var(--bg-subtle))`,
+    '--accent-tint': `color-mix(in srgb, ${accentColor} 6%, var(--bg-panel))`,
     '--accent-hover': `color-mix(in srgb, ${accentColor} 86%, var(--text-strong))`,
   };
 }
 
 /**
- * Assimilis Design ships in dark mode by default to match Assimilis V4.
+ * The one appearance OpenDesign ships.
+ *
+ * Product removed the theme setting: the workspace surfaces have no dark
+ * tokens, so a dark app is a broken app. `data-theme` is therefore a constant
+ * rather than a preference — and it must always be PRESENT, not merely
+ * non-dark. Every dark rule in the app is gated on the attribute being absent
+ * (`html:not([data-theme])` in CSS) or falls back to `prefers-color-scheme`
+ * when the attribute is missing (`shiki`, `ConnectorLogo`, `SketchEditor`,
+ * `TerminalViewer`, `connectorBrandColor`, `MentionNode`). Stamping it
+ * unconditionally is what keeps a dark OS from leaking through.
  */
-export const FORCED_APP_THEME = 'dark' as const;
+export const FORCED_APP_THEME = 'light' as const;
 
+/**
+ * Coerce any persisted theme to the only one that still exists.
+ *
+ * Changing the default alone cannot fix an existing install: every user who
+ * ever opened the old picker has `'dark'` — or `'system'`, which resolves dark
+ * on a dark OS — written to localStorage, and a stored value does not move
+ * when the default does. Config reads funnel through here so those installs
+ * come back light.
+ */
 export function resolveAppTheme(persisted?: AppTheme | null): AppTheme {
   return persisted === FORCED_APP_THEME ? persisted : FORCED_APP_THEME;
 }

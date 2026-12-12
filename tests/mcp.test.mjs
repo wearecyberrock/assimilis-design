@@ -51,6 +51,17 @@ test('Assimilis Design is the MCP plus a design-only studio: cloud, team and dev
     assert.equal(fs.existsSync(path.join(ROOT, kept)), true, `Expected the studio part: ${kept}`);
   }
   assert.match(fs.readFileSync(path.join(ROOT, '.gitignore'), 'utf8'), /^apps\/web\/out\/$/m);
+  // The studio wears its original light theme (it has no dark tokens), runs on an installed local agent when
+  // OpenCode is missing, makes logos as SVG without an image provider, and shows SVG cards under a sandbox CSP
+  const layout = fs.readFileSync(path.join(ROOT, 'apps/web/app/layout.tsx'), 'utf8');
+  assert.match(layout, /setAttribute\('data-theme','light'\)/);
+  assert.equal(fs.existsSync(path.join(ROOT, 'apps/web/src/styles/assimilis-dark.css')), false);
+  const app = fs.readFileSync(path.join(ROOT, 'apps/web/src/App.tsx'), 'utf8');
+  assert.match(app, /const preferred = \['antigravity', 'codex', 'claude'\]/);
+  const imageProfile = fs.readFileSync(path.join(ROOT, 'plugins/_official/scenarios/od-next-strategy/assets/task-profiles/image.md'), 'utf8');
+  assert.match(imageProfile, /deliver the logo as hand-built SVG/);
+  const snapshots = fs.readFileSync(path.join(ROOT, 'apps/daemon/src/routes/project/chat-artifacts.ts'), 'utf8');
+  assert.match(snapshots, /if \(svg\) res\.set\('Content-Security-Policy', SVG_SANDBOX_CSP\)/);
   // Removed daemon subsystems (Vela login/wallet routes, pets, cloud deploy routes, own memory, automations routes)
   for (const gone of ['routes/vela.ts', 'codex-pets.ts', 'community-pets-sync.ts', 'routes/deploy.ts', 'routes/memory.ts',
     'memory-llm.ts', 'memory-connectors.ts', 'routes/automation.ts']) {

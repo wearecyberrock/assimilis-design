@@ -78,7 +78,9 @@ export const DEFAULT_CONFIG: AppConfig = {
   mode: 'api',
   apiKey: '',
   baseUrl: 'http://127.0.0.1:8780/api/public/assimilis/v1',
-  model: 'auto',
+  // 'auto:general' is the model set in Assimilis Settings. Plain 'auto' lets Assimilis guess from the brief, and a
+  // logo or poster brief gets routed to an image model.
+  model: 'auto:general',
   apiProtocol: 'openai',
   apiVersion: '',
   apiProtocolConfigs: {},

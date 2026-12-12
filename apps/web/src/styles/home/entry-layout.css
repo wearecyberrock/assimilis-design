@@ -1874,8 +1874,7 @@ body[data-web-modal-scroll-lock] .entry-main--scroll {
      pseudo scrolls away with the content, and `::before` is already taken by
      the top scroll-fade band above. */
   margin: 0 12px 12px 0;
-  /* Assimilis Design is dark-only: the frosted surface takes the theme panel colour, not upstream's white. */
-  --entry-content-surface: color-mix(in srgb, var(--bg-panel) 88%, transparent);
+  --entry-content-surface: rgba(255, 255, 255, 0.85);
   --entry-content-ring: var(--glass-refract-ring-edge);
   background: var(--entry-content-surface);
   -webkit-backdrop-filter: var(--material-thin-backdrop);

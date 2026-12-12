@@ -1,6 +1,8 @@
 /**
  * Assimilis Design: replaces OpenDesign's 1,812-line multi-provider / Vela Cloud / BYOK model switcher
- * with a clean, compact Assimilis Brain Pool status badge. Assimilis V4 owns model routing & accounts.
+ * with a compact badge that names what will really run the design: the local agent (Codex, Claude Code,
+ * Antigravity...) and its model, or Assimilis models through OpenCode in API mode. Click it to change the route in
+ * Settings.
  */
 import type { Dispatch, SetStateAction } from 'react';
 import type { AgentInfo, ApiProtocol, AppConfig, ExecMode } from '../types';
@@ -34,14 +36,24 @@ interface Props {
   ) => void;
 }
 
-export function InlineModelSwitcher({ config, daemonLive }: Props) {
-  const label = config.model && config.model !== 'auto'
-    ? `Assimilis Brain Pool · ${config.model}`
-    : 'Assimilis Brain Pool';
+export function InlineModelSwitcher({ config, agents, daemonLive, onOpenSettings }: Props) {
+  let label: string;
+  if (config.mode === 'daemon') {
+    const agent = agents.find((a) => a.id === config.agentId);
+    const model = config.agentId ? config.agentModels?.[config.agentId]?.model : undefined;
+    label = agent ? `${agent.name}${model ? ` · ${model}` : ''}` : 'Pick an agent';
+  } else {
+    label = `Assimilis models${config.model ? ` · ${config.model}` : ''}`;
+  }
   return (
-    <span
-      title={daemonLive ? 'Routed via Assimilis V4 Brain Pool' : 'Local Studio'}
+    <button
+      type="button"
+      onClick={() => onOpenSettings('execution')}
+      title={daemonLive ? `Runs on ${label}. Click to change it in Settings.` : 'The design daemon is not reachable'}
       style={{
+        background: 'transparent',
+        color: 'inherit',
+        cursor: 'pointer',
         display: 'inline-flex',
         alignItems: 'center',
         gap: 6,
@@ -63,6 +75,6 @@ export function InlineModelSwitcher({ config, daemonLive }: Props) {
         }}
       />
       {label}
-    </span>
+    </button>
   );
 }

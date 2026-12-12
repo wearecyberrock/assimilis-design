@@ -2749,15 +2749,29 @@ function AppInner() {
   // persists it to the daemon, which then races and clobbers the user's AMR
   // selection on the next launch. Gate on onboardingCompleted so this only
   // backfills an empty slot for returning users.
+  //
+  // Assimilis Design also repairs a pick that cannot run: API mode without
+  // OpenCode installed (every API run goes through OpenCode), or a local agent
+  // that is not installed (such as the removed cloud 'amr' route). It switches
+  // to an installed local CLI, Antigravity first (the one Assimilis's Coder
+  // also falls back to), so a run never fails on a route
+  // this machine does not have. Once OpenCode is installed, API mode is kept.
   useEffect(() => {
     if (!daemonConfigLoaded || agentsLoading) return;
     if (config.onboardingCompleted !== true) return;
-    if (config.agentId) return;
-    const firstAvailable = agents.find((a) => a.available);
-    if (!firstAvailable) return;
+    const isAvailable = (id: string | null | undefined) =>
+      Boolean(id && agents.some((a) => a.id === id && a.available));
+    const usable = config.mode === 'api'
+      ? isAvailable('byok-opencode')
+      : isAvailable(config.agentId);
+    if (usable) return;
+    const preferred = ['antigravity', 'codex', 'claude'];
+    const local = agents.filter((a) => a.available && a.id !== 'amr' && a.id !== 'byok-opencode');
+    const pick = preferred.map((id) => local.find((a) => a.id === id)).find(Boolean) ?? local[0];
+    if (!pick) return;
     setConfig((prev) => {
-      if (prev.agentId) return prev;
-      const next: AppConfig = { ...prev, agentId: firstAvailable.id };
+      if (prev.mode === 'daemon' && prev.agentId === pick.id) return prev;
+      const next: AppConfig = { ...prev, mode: 'daemon', agentId: pick.id };
       saveConfig(next);
       void syncConfigToDaemon(next);
       return next;
@@ -2767,6 +2781,7 @@ function AppInner() {
     agentsLoading,
     agents,
     config.agentId,
+    config.mode,
     config.onboardingCompleted,
   ]);
 

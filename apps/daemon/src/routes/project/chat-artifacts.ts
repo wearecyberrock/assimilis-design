@@ -9,10 +9,12 @@
 // PRIVACY: a caller never supplies a storage key or a path. It supplies an id;
 // the daemon resolves the key internally and never reveals it.
 //
-// SAFETY: only image / video / audio bytes are served inline. Anything else —
-// SVG and any future HTML source snapshot included — is forced to
-// `application/octet-stream` with an attachment disposition, so a snapshot can
-// never execute script in the app's own origin.
+// SAFETY: only image / video / audio bytes are served inline. SVG is served
+// inline too (logo and icon cards need it), but always under a CSP `sandbox`
+// with no script source, so even a direct navigation to an SVG snapshot runs no
+// script in the app's own origin. Anything else (any HTML source snapshot
+// included) is forced to `application/octet-stream` with an attachment
+// disposition.
 
 import type { Express, Request, Response } from 'express';
 
@@ -39,6 +41,9 @@ export interface RegisterProjectChatArtifactRoutesDeps
 
 /** Mime types safe to hand a browser inline from the app's own origin. */
 const INLINE_SAFE_MIME = /^(?:image\/(?:png|jpeg|gif|webp|avif)|video\/[a-z0-9.+-]+|audio\/[a-z0-9.+-]+)$/iu;
+const SVG_MIME = /^image\/svg\+xml$/iu;
+// Lets the SVG draw (inline styles, embedded images) and nothing else: no script, no frames, no network.
+const SVG_SANDBOX_CSP = "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:";
 
 export function registerProjectChatArtifactRoutes(
   app: Express,
@@ -225,7 +230,9 @@ export function registerProjectChatArtifactRoutes(
     }
 
     const declared = blob.mime ?? snapshot.mime ?? '';
-    const inline = INLINE_SAFE_MIME.test(declared);
+    const svg = SVG_MIME.test(declared);
+    const inline = svg || INLINE_SAFE_MIME.test(declared);
+    if (svg) res.set('Content-Security-Policy', SVG_SANDBOX_CSP);
     res.set('ETag', etag);
     res.set('Cache-Control', 'private, max-age=31536000, immutable');
     res.set('X-Content-Type-Options', 'nosniff');
