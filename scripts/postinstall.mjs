@@ -34,6 +34,7 @@ for (const rel of TARGETS) {
   const r = spawnSync(pnpmCmd, ['--dir', dir, 'run', '--if-present', 'build'], {
     cwd: ROOT,
     stdio: 'inherit',
+    shell: process.platform === 'win32',
     env: { ...process.env, OPEN_DESIGN_TELEMETRY: '0', POSTHOG_DISABLED: '1' },
   });
   if (r.status !== 0) {

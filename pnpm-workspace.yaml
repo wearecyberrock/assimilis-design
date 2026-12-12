@@ -16,6 +16,8 @@ overrides:
   tmp: 0.2.7
   yaml: 2.9.0
 
+strictDepBuilds: false
+
 onlyBuiltDependencies:
   - better-sqlite3
   - core-js
