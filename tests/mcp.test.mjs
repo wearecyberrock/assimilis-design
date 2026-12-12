@@ -46,6 +46,9 @@ test('Assimilis Design is the MCP plus a design-only studio: cloud, team and dev
   assert.doesNotMatch(rail, /<RailSocialRow|<CloudSignInTip|<ReferralEntry/);
   const settings = fs.readFileSync(path.join(ROOT, 'apps/web/src/components/SettingsDialog.tsx'), 'utf8');
   assert.doesNotMatch(settings, /<MemorySection|<MemoryModelInline|<PetSettings/);
+  const fileCards = fs.readFileSync(path.join(ROOT, 'apps/web/src/components/FileOpsSummary.tsx'), 'utf8');
+  assert.match(fileCards, /const showPublish = false;/);
+  assert.doesNotMatch(fileCards, /artifact-card-publish-/);
   for (const kept of ['apps/web/package.json', 'apps/web/src/components/FileViewer.tsx', 'apps/web/src/components/CommunityView.tsx',
     'packages/components/package.json', 'packages/host/package.json']) {
     assert.equal(fs.existsSync(path.join(ROOT, kept)), true, `Expected the studio part: ${kept}`);
