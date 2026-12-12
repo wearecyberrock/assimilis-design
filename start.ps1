@@ -3,6 +3,7 @@ $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 $env:OPEN_DESIGN_TELEMETRY = "0"
 $env:POSTHOG_DISABLED = "1"
+if (-not $env:OD_CONNECTION_TEST_PROVIDER_TIMEOUT_MS) { $env:OD_CONNECTION_TEST_PROVIDER_TIMEOUT_MS = "60000" }
 if (-not $env:ASSIMILIS_DESIGN_PORT) { $env:ASSIMILIS_DESIGN_PORT = "4180" }
 $env:PORT = $env:ASSIMILIS_DESIGN_PORT
 
@@ -14,15 +15,16 @@ switch ($mode) {
   "--daemon" {
     if (-not (Test-Path node_modules)) { pnpm install }
     if (-not (Test-Path apps\daemon\dist\cli.js)) { pnpm run build }
-    pnpm run daemon
+    node apps\daemon\dist\cli.js --port $env:ASSIMILIS_DESIGN_PORT --no-open
   }
   "--web" {
     if (-not (Test-Path node_modules)) { pnpm install }
-    pnpm run web
+    pnpm --filter @open-design/web run dev
   }
   default {
     if (-not (Test-Path node_modules)) { pnpm install }
     if (-not (Test-Path apps\daemon\dist\cli.js)) { pnpm run build }
-    pnpm run dev
+    $daemonPort = [int]$env:ASSIMILIS_DESIGN_PORT + 1
+    pnpm exec tools-dev run --web-port $env:ASSIMILIS_DESIGN_PORT --daemon-port $daemonPort
   }
 }

@@ -24,7 +24,7 @@ import {
 import { randomUUID } from '../utils/uuid';
 
 const STORAGE_KEY = 'open-design:config';
-const CONFIG_MIGRATION_VERSION = 3;
+const CONFIG_MIGRATION_VERSION = 4;
 // Accent values that were the SHIPPED DEFAULT in an earlier build and were
 // persisted verbatim into every install's config. None of them is offered in
 // ACCENT_SWATCHES anymore, so a config still carrying one is a leftover
@@ -75,15 +75,15 @@ export const DEFAULT_ORBIT: OrbitConfig = {
 };
 
 export const DEFAULT_CONFIG: AppConfig = {
-  mode: 'daemon',
+  mode: 'api',
   apiKey: '',
-  baseUrl: 'http://127.0.0.1:8780/brain/v1',
+  baseUrl: 'http://127.0.0.1:8780/api/public/assimilis/v1',
   model: 'auto',
   apiProtocol: 'openai',
   apiVersion: '',
   apiProtocolConfigs: {},
   configMigrationVersion: CONFIG_MIGRATION_VERSION,
-  apiProviderBaseUrl: 'http://127.0.0.1:8780/brain/v1',
+  apiProviderBaseUrl: 'http://127.0.0.1:8780/api/public/assimilis/v1',
   agentId: null,
   skillId: null,
   designSystemId: null,
@@ -120,9 +120,9 @@ export interface KnownProvider {
 
 export const KNOWN_PROVIDERS: KnownProvider[] = [
   {
-    label: 'Assimilis Brain Pool (Local)',
+    label: 'Assimilis v4.5 (Local)',
     protocol: 'openai',
-    baseUrl: 'http://127.0.0.1:8780/brain/v1',
+    baseUrl: 'http://127.0.0.1:8780/api/public/assimilis/v1',
     preferredModels: ['auto'],
     requiresApiKey: false,
   },
@@ -743,6 +743,21 @@ export function loadConfig(): AppConfig {
       const persistedAccent = normalizeAccentColor(parsed.accentColor);
       if (persistedAccent != null && LEGACY_DEFAULT_ACCENT_COLORS.includes(persistedAccent)) {
         merged.accentColor = DEFAULT_CONFIG.accentColor;
+      }
+      if (parsedMigrationVersion < 4) {
+        // Migration v4: route Assimilis Design through Assimilis v4.5's loopback
+        // OpenAI-compatible provider instead of stale Local CLI / /brain/v1.
+        const usesOldLocalUrl = !merged.baseUrl || merged.baseUrl.includes('127.0.0.1:8780/brain/v1');
+        if (merged.mode === 'daemon' || usesOldLocalUrl) {
+          merged.mode = 'api';
+          merged.apiProtocol = 'openai';
+          merged.baseUrl = DEFAULT_CONFIG.baseUrl;
+          merged.apiProviderBaseUrl = DEFAULT_CONFIG.apiProviderBaseUrl;
+          merged.model = DEFAULT_CONFIG.model;
+          merged.agentId = null;
+          merged.onboardingCompleted = true;
+          migratedConfig = true;
+        }
       }
       merged.configMigrationVersion = CONFIG_MIGRATION_VERSION;
     }

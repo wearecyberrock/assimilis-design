@@ -3303,6 +3303,41 @@ export async function startServer({
   // `res.ok` and the export continues without the evidence.
   app.use(CHAT_SCROLL_FORENSICS_PATH, chatScrollForensicsBodyParser);
   app.use(express.json({ limit: '4mb', verify: captureJsonBodySize }));
+  // Auto-inject Assimilis v4.5's local loopback Bearer key for requests targeting
+  // Assimilis's local OpenAI-compatible provider when no explicit apiKey was supplied.
+  app.use((req, _res, next) => {
+    const body = req.body;
+    if (body && typeof body === 'object' && typeof body.baseUrl === 'string') {
+      const existingKey = typeof body.apiKey === 'string' ? body.apiKey.trim() : '';
+      if (!existingKey) {
+        try {
+          const parsed = new URL(body.baseUrl.trim());
+          const host = parsed.hostname.toLowerCase();
+          if (
+            (host === '127.0.0.1' || host === 'localhost') &&
+            parsed.pathname.startsWith('/api/public/assimilis')
+          ) {
+            const candidates = [
+              process.env.ASSIMILIS_PROVIDER_KEY_FILE,
+              path.join(os.homedir(), 'Desktop', 'Assimilis', 'data', 'home', 'webui', 'assimilis-provider-key.json'),
+              path.join(os.homedir(), '.hermes', 'webui', 'assimilis-provider-key.json'),
+            ].filter((p): p is string => Boolean(p));
+            for (const keyFile of candidates) {
+              if (!fs.existsSync(keyFile)) continue;
+              const raw = JSON.parse(fs.readFileSync(keyFile, 'utf-8'));
+              if (typeof raw?.key === 'string' && raw.key.trim()) {
+                body.apiKey = raw.key.trim();
+                break;
+              }
+            }
+          }
+        } catch {
+          // ignore malformed URLs; downstream validation handles them
+        }
+      }
+    }
+    next();
+  });
   const projectPreviewScopes = createProjectPreviewScopeRegistry();
 
   // Plan §3.K1 — API-token middleware.
