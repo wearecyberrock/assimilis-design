@@ -1,7 +1,8 @@
-# Assimilis Design launcher (Windows). Assimilis Design is an MCP server only.
+# Assimilis Design launcher (Windows): the MCP server, or the daemon that also serves the studio window.
 # Usage: .\start.ps1 [--mcp (default) | --daemon | --build | --test]
 #   --mcp     stdio MCP server; starts the headless design daemon on first use
-#   --daemon  only the headless daemon (http://127.0.0.1:4181), no UI
+#   --daemon  only the daemon (http://127.0.0.1:4181); it serves the studio built in apps\web\out
+#   --build   pnpm install, then build the core packages, the daemon and the studio
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 $env:OPEN_DESIGN_TELEMETRY = "0"

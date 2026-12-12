@@ -23,16 +23,34 @@ function runMcp(messages) {
     .map((l) => JSON.parse(l));
 }
 
-test('Assimilis Design is MCP-only: web UI and launchers are gone, creative assets and the daemon stay', () => {
-  // Cloud/enterprise packaging and the whole web studio stay gone
+test('Assimilis Design is the MCP plus a design-only studio: cloud, team and dev launchers are gone', () => {
+  // Cloud/enterprise packaging and the dev launchers stay gone
   for (const gone of ['docs', 'e2e', 'deploy', 'charts', 'clipper', 'figma-plugin', 'apps/desktop', 'apps/packaged',
-    'apps/web', 'tools/dev', 'tools/serve', 'packages/components', 'packages/host']) {
+    'tools/dev', 'tools/serve']) {
     assert.equal(fs.existsSync(path.join(ROOT, gone)), false, `Expected removed: ${gone}`);
   }
-  // The desktop launcher opens the gallery (daemon page), never the removed web app
+  // The desktop launcher opens the studio the daemon serves (apps/web/out), never a dev server
   const launcher = fs.readFileSync(path.join(ROOT, 'launch-assimilis-design.ps1'), 'utf8');
-  assert.match(launcher, /assimilis-design-gallery/);
-  assert.doesNotMatch(launcher, /apps[\\/]web|tools-dev|--web-port/);
+  assert.match(launcher, /\$Studio\s*=\s*"http:\/\/127\.0\.0\.1:\$Port\/"/);
+  assert.match(launcher, /apps\\web\\out\\index\.html/);
+  assert.doesNotMatch(launcher, /tools-dev|--web-port/);
+  // The studio keeps only design screens: the non-design pages are deleted and their routes open Home
+  for (const gone of ['apps/web/app/desktop-pet', 'apps/web/src/collab/CollabDemoView.tsx',
+    'apps/web/src/components/GithubStarBadge.tsx']) {
+    assert.equal(fs.existsSync(path.join(ROOT, gone)), false, `Expected removed from the studio: ${gone}`);
+  }
+  const router = fs.readFileSync(path.join(ROOT, 'apps/web/src/router.ts'), 'utf8');
+  assert.match(router, /\['automations', 'tasks', 'integrations', 'collab-demo', 'members', 'board', 'workspace-settings'\]\.includes/);
+  const rail = fs.readFileSync(path.join(ROOT, 'apps/web/src/components/EntryNavRail.tsx'), 'utf8');
+  assert.match(rail, /export function EntryTopRightCluster\(_props: Record<string, unknown>\): null \{\s*return null;/);
+  assert.doesNotMatch(rail, /<RailSocialRow|<CloudSignInTip|<ReferralEntry/);
+  const settings = fs.readFileSync(path.join(ROOT, 'apps/web/src/components/SettingsDialog.tsx'), 'utf8');
+  assert.doesNotMatch(settings, /<MemorySection|<MemoryModelInline|<PetSettings/);
+  for (const kept of ['apps/web/package.json', 'apps/web/src/components/FileViewer.tsx', 'apps/web/src/components/CommunityView.tsx',
+    'packages/components/package.json', 'packages/host/package.json']) {
+    assert.equal(fs.existsSync(path.join(ROOT, kept)), true, `Expected the studio part: ${kept}`);
+  }
+  assert.match(fs.readFileSync(path.join(ROOT, '.gitignore'), 'utf8'), /^apps\/web\/out\/$/m);
   // Removed daemon subsystems (Vela login/wallet routes, pets, cloud deploy routes, own memory, automations routes)
   for (const gone of ['routes/vela.ts', 'codex-pets.ts', 'community-pets-sync.ts', 'routes/deploy.ts', 'routes/memory.ts',
     'memory-llm.ts', 'memory-connectors.ts', 'routes/automation.ts']) {

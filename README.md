@@ -1,8 +1,9 @@
 # Assimilis Design
 
-The design engine for **Assimilis**, run as an **MCP server only**. There is no app window and no web UI.
+The design engine for **Assimilis**: an **MCP server** plus a **design studio window**.
 Hermes inside Assimilis (and Claude Code, Codex, Antigravity, or any MCP host) asks for a design in plain words and
-gets back a finished artifact plus PNG / PDF / PPTX / HTML files.
+gets back a finished artifact plus PNG / PDF / PPTX / HTML files. You open the same projects in the studio to see,
+preview and edit them.
 
 Derived from [OpenDesign](https://github.com/wearecyberrock/open-design) (Apache-2.0). It keeps OpenDesign's
 creative core: 153 design systems, 169 skills, 115 templates, the official plugins, artifact rendering, live
@@ -27,6 +28,22 @@ mcp/server.mjs ──► Assimilis models   http://127.0.0.1:8780/api/public/ass
   that page in the **"Assimilis Design" External Object**, so new designs appear on the canvas with no Assimilis code
   change.
 * **Files** live in `.od/projects/<project_id>/` (exports in `exports/`). `.od/` is git-ignored.
+
+## The studio window
+
+The **Assimilis Design** desktop shortcut runs `launch-assimilis-design.ps1`: it starts the daemon if needed and opens
+`http://127.0.0.1:4181/` in an Edge/Chrome app window. The studio is `apps/web`, built as a static export into
+`apps/web/out` by `.\start.ps1 --build` and served by the daemon. It keeps only the design screens:
+
+* **Home**: the composer (prototype, motion design, slide deck and more) and recent projects.
+* **Templates**: the template gallery, remixable into a new project.
+* **All projects**, **Design systems** and **Plugins** (expert suites and skills).
+* **The project editor**: live preview, slide thumbnails, code view, present mode, versions, export, comments,
+  mark-up and edit tools, speaker notes, and the chat that changes the design.
+* **Settings**: models and providers, general, instructions, media providers, the Design MCP, privacy and about.
+
+The daemon only serves the studio if `apps/web/out` existed when it started, so restart the daemon after the first
+build.
 
 ## Tools (43)
 
@@ -90,14 +107,17 @@ args = ['C:\Users\shaki\Desktop\Assimilis-Design\mcp\server.mjs']
 ```powershell
 .\start.ps1            # MCP server on stdio (the default)
 .\start.ps1 --daemon   # only the headless daemon on :4181
-.\start.ps1 --build    # pnpm install + build the daemon and core packages
+.\start.ps1 --build    # pnpm install + build the core packages, the daemon and the studio
 .\start.ps1 --test     # repo tests
 ```
 
 ## What was removed
 
-* The whole web studio `apps/web`, the launcher tools `tools/dev` and `tools/serve`, the web-only packages
-  `components`, `host` and `metatool`, the Edge-window launcher, and every start mode that opened a UI.
+* From the studio `apps/web` (restored for its design screens): the Community feed, the account / credits / upgrade /
+  GitHub-stars / message-centre corner, the sign-up and social links, cloud share links, the team screens
+  (members, board, workspace settings), automations, integrations, the collab demo, the desktop pet page, and the
+  Memory and Pets settings. Their old links open Home.
+* The launcher tools `tools/dev` and `tools/serve`, the `metatool` package, and the dev-server start modes.
 * From the daemon: the Vela login/wallet/AMR routes, Codex pets and community pet sync, the cloud deploy routes
   (Vercel / Cloudflare Pages), the daemon's own memory (routes and background extraction; Assimilis owns memory),
   and the automations routes. Outbound telemetry and the cloud collab server were already disabled.

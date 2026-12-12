@@ -1,0 +1,73 @@
+import { getOpenDesignHost } from '@open-design/host';
+import type { AppTheme } from '../types';
+
+const ACCENT_VARS = [
+  '--accent',
+  '--accent-strong',
+  '--accent-soft',
+  '--accent-tint',
+  '--accent-hover',
+] as const;
+
+export const DEFAULT_ACCENT_COLOR = '#78ffe2';
+export const ACCENT_SWATCHES = [
+  DEFAULT_ACCENT_COLOR,
+  '#e61478',
+  '#3d8c6e',
+  '#5e8bff',
+  '#9051e1',
+  '#ffba12',
+  '#ff7528',
+  '#ededed',
+] as const;
+
+export function normalizeAccentColor(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  return /^#[0-9a-fA-F]{6}$/.test(trimmed) ? trimmed.toLowerCase() : null;
+}
+
+export function resolveAccentColor(value: unknown): string {
+  return normalizeAccentColor(value) ?? DEFAULT_ACCENT_COLOR;
+}
+
+function accentVars(accentColor: string): Record<(typeof ACCENT_VARS)[number], string> {
+  return {
+    '--accent': accentColor,
+    // Keep these mix ratios in sync with the pre-hydration script in app/layout.tsx.
+    '--accent-strong': `color-mix(in srgb, ${accentColor} 82%, var(--text-strong))`,
+    '--accent-soft': `color-mix(in srgb, ${accentColor} 14%, var(--bg-subtle))`,
+    '--accent-tint': `color-mix(in srgb, ${accentColor} 8%, var(--bg-panel))`,
+    '--accent-hover': `color-mix(in srgb, ${accentColor} 86%, var(--text-strong))`,
+  };
+}
+
+/**
+ * Assimilis Design ships in dark mode by default to match Assimilis V4.
+ */
+export const FORCED_APP_THEME = 'dark' as const;
+
+export function resolveAppTheme(persisted?: AppTheme | null): AppTheme {
+  return persisted === FORCED_APP_THEME ? persisted : FORCED_APP_THEME;
+}
+
+export function applyAppearanceToDocument({
+  accentColor,
+}: {
+  accentColor?: string;
+}): void {
+  const root = document.documentElement;
+  root.setAttribute('data-theme', FORCED_APP_THEME);
+  // Desktop shell: keep the native window appearance (the macOS vibrancy
+  // glass material) in step with the app theme. Without this the glass
+  // follows the OS appearance, so the light app over a dark OS sat on dark
+  // glass and read as a muddy gray (#94). Feature-detected — browsers and
+  // older host builds have no appearance capability.
+  getOpenDesignHost()?.appearance?.setTheme(FORCED_APP_THEME);
+
+  const normalized = resolveAccentColor(accentColor);
+  const vars = accentVars(normalized);
+  for (const name of ACCENT_VARS) {
+    root.style.setProperty(name, vars[name]);
+  }
+}
