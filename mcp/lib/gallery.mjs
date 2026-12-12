@@ -8,6 +8,9 @@ import { api, enc, previewUrl, projectDir } from './daemon.mjs';
 export const GALLERY_ID = 'assimilis-design-gallery';
 export const galleryUrl = () => `${previewUrl(GALLERY_ID)}?view=world`;
 
+// The "A" mark as the page icon, so the gallery's app window shows it in the taskbar.
+const ICON = `data:image/svg+xml;base64,${fs.readFileSync(new URL('../../brand/assimilis-design-icon.svg', import.meta.url)).toString('base64')}`;
+
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 function exportsOf(id) {
@@ -42,7 +45,7 @@ export async function updateGallery() {
     .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
     .slice(0, 24);
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Assimilis Design</title><meta http-equiv="refresh" content="30">
+<title>Assimilis Design</title><link rel="icon" type="image/svg+xml" href="${ICON}"><meta http-equiv="refresh" content="30">
 <style>
 :root{color-scheme:dark;--bg:#0b0e14;--panel:rgba(20,26,36,.72);--line:rgba(140,170,255,.14);--text:#e7ecf5;--mute:#8a94a8;--accent:#8db8ff;--mint:#6ee7b7}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(1200px 600px at 20% -10%,rgba(91,142,245,.12),transparent),var(--bg);color:var(--text);font:14px/1.5 Inter,"Segoe UI",system-ui,sans-serif}

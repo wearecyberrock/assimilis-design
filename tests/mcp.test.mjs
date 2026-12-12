@@ -26,9 +26,13 @@ function runMcp(messages) {
 test('Assimilis Design is MCP-only: web UI and launchers are gone, creative assets and the daemon stay', () => {
   // Cloud/enterprise packaging and the whole web studio stay gone
   for (const gone of ['docs', 'e2e', 'deploy', 'charts', 'clipper', 'figma-plugin', 'apps/desktop', 'apps/packaged',
-    'apps/web', 'tools/dev', 'tools/serve', 'packages/components', 'packages/host', 'launch-assimilis-design.ps1']) {
+    'apps/web', 'tools/dev', 'tools/serve', 'packages/components', 'packages/host']) {
     assert.equal(fs.existsSync(path.join(ROOT, gone)), false, `Expected removed: ${gone}`);
   }
+  // The desktop launcher opens the gallery (daemon page), never the removed web app
+  const launcher = fs.readFileSync(path.join(ROOT, 'launch-assimilis-design.ps1'), 'utf8');
+  assert.match(launcher, /assimilis-design-gallery/);
+  assert.doesNotMatch(launcher, /apps[\\/]web|tools-dev|--web-port/);
   // Removed daemon subsystems (Vela login/wallet routes, pets, cloud deploy routes, own memory, automations routes)
   for (const gone of ['routes/vela.ts', 'codex-pets.ts', 'community-pets-sync.ts', 'routes/deploy.ts', 'routes/memory.ts',
     'memory-llm.ts', 'memory-connectors.ts', 'routes/automation.ts']) {
