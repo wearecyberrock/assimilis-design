@@ -1,56 +1,119 @@
 # Assimilis Design
 
-De-bloated, local-first AI design studio and MCP vertical harness for **Assimilis V4**, derived from [OpenDesign](https://github.com/wearecyberrock/open-design) (Apache-2.0).
+The design engine for **Assimilis**, run as an **MCP server only**. There is no app window and no web UI.
+Hermes inside Assimilis (and Claude Code, Codex, Antigravity, or any MCP host) asks for a design in plain words and
+gets back a finished artifact plus PNG / PDF / PPTX / HTML files.
 
-## What Bloat Was Removed (And What Was Kept)
+Derived from [OpenDesign](https://github.com/wearecyberrock/open-design) (Apache-2.0). It keeps OpenDesign's
+creative core: 153 design systems, 169 skills, 115 templates, the official plugins, artifact rendering, live
+artifacts, critique, exports and brand extraction.
 
-OpenDesign's magic is **generating and visually editing anything** — websites, apps, prototypes, dashboards, decks, motion/video templates, image templates, and 153 design systems with live previews. **100% of those creative, preview, template, and live-editing capabilities are preserved intact.**
+## How it works
 
-What **Assimilis Design** strips is the standalone SaaS/platform bloat that **Assimilis V4** already owns:
+```
+MCP client (Hermes / Claude Code / Codex)
+   │  stdio JSON-RPC
+   ▼
+mcp/server.mjs ──► Assimilis models   http://127.0.0.1:8780/api/public/assimilis/v1   (generate_design)
+   │
+   ├──► headless daemon  http://127.0.0.1:4181  (projects, files, runs, skills, plugins, brands, live artifacts,
+   │                                              preview URLs; started automatically on first use)
+   └──► local Edge/Chrome via puppeteer-core     (export_png / export_pdf / export_pptx)
+```
 
-- **No Login / Paywalls / SaaS Upsells:** Removed the 895-line Vela/AMR cloud login wall (`AmrLoginPill.tsx`), free-tier upgrade paywall (`AmrArtifactUpgradeGate.tsx`), in-chat wallet/recharge card (`UpgradeCard.tsx`), Go-Plan promo campaign, xAI OAuth login, and onboarding wizard (`onboardingCompleted: true` by default).
-- **No Extra Model Selection Clutter:** Replaced the 1,812-line multi-provider / BYOK / Vela Cloud model switcher (`InlineModelSwitcher.tsx`) with a clean **Assimilis Brain Pool** badge, and defaulted `apps/web/src/state/config.ts` directly to `http://127.0.0.1:8780/brain/v1` (`model: "auto"`).
-- **No Extra Standalone Search:** Stripped Tavily external web search (`tavily.ts`), Vela cloud stock search (`vela-stock-search.ts`), and standalone `ProjectSearchModal` UI clutter.
-- **No Extra Cloud Server / Telemetry / Packaging Bloat:** Permanently disabled PostHog telemetry (web + daemon) and external Vela cloud collab server (`collab-cloud.ts`), and removed K8s/Helm/Docker/Vercel deployers (`deploy/`, `charts/`, `vercel.json`), Electron/DMG/NSIS packaging (`apps/desktop`, `apps/packaged`, `tools/pack`, `tools/release`), `clipper/`, `figma-plugin/`, `docs/`, `e2e/`, 38 MB test snapshots, and 391 redundant non-English `DESIGN-*.md` copies.
+* **Models come only from Assimilis.** The key is read at call time from `ASSIMILIS_PROVIDER_KEY`, or from
+  Assimilis's own settings file `data/home/webui/assimilis-provider-key.json`. It is never stored in this repo.
+* **Previews** are plain daemon URLs. Every generate or export also refreshes a gallery page. Assimilis World shows
+  that page in the **"Assimilis Design" External Object**, so new designs appear on the canvas with no Assimilis code
+  change.
+* **Files** live in `.od/projects/<project_id>/` (exports in `exports/`). `.od/` is git-ignored.
 
-## What Remains (100% Full OpenDesign Creative & Editing Power)
+## Tools (43)
 
-- `apps/web/` + `apps/daemon/` + required `packages/*` — the full local-first visual studio & live click-to-edit artifact editor (Excalidraw, Lexical, Three.js, Shiki, HTML/PDF/PPTX export, brand extraction, visual previews).
-- `design-systems/` — all **153 design systems** with live `preview/` files, thumbnails, `DESIGN.md`, `design-tokens.json`, and `tailwind-v4.css`.
-- `design-templates/` + `plugins/_official/` — all **115 design templates**, `image-templates/`, `video-templates/`, interactive `examples/`, `scenarios/`, and daemon `atoms/`.
-- `skills/` — all **169 design skills** (`shadcn-ui`, `ui-ux-pro-max`, `ui-animation`, `threejs`, `shader-dev`, `slides`, `taste-skill`, `theme-factory`, `web-artifacts-builder`, etc.).
-- `mcp/server.mjs` — zero-dependency stdio JSON-RPC 2.0 MCP server wired straight into Assimilis V4's pre-wired `assimilis-design` Forge slot.
+| Group | Tools |
+|---|---|
+| Generate | `generate_design` (logo, deck, page, poster, ui; returns `project_id`, `preview_url`, `local_path`) |
+| Export | `export_png` (one per slide; logos also give a transparent logo PNG), `export_pdf` (one page per slide), `export_pptx` (16:9), `export_html` (standalone) |
+| Projects & files | `create_project`, `list_projects`, `get_project`, `delete_project`, `list_files`, `get_file`, `write_file`, `search_files`, `delete_file`, `create_artifact`, `get_artifact` |
+| Agent runs | `list_agents`, `start_run`, `get_run`, `cancel_run` (the daemon drives a local agent CLI such as Claude Code or Codex) |
+| Briefs | `collect_brief`, `confirm_brief` |
+| Brands | `extract_brand` (from a URL or DESIGN.md), `get_brand`, `list_brands` |
+| Live artifacts | `live_artifacts_list`, `live_artifacts_get`, `live_artifacts_create`, `live_artifacts_update`, `live_artifacts_refresh`, `live_artifacts_delete` |
+| Catalog | `list_design_systems`, `read_design_system`, `list_design_skills`, `read_design_skill`, `list_templates`, `read_template`, `list_skills`, `list_plugins`, `create_design_grid` |
+| Status | `studio_status`, `list_models`, `world_gallery` |
+
+A typical call: `generate_design {"brief": "a 5-slide pitch deck for Nightjar coffee"}`, then
+`export_pptx {"project_id": "..."}`.
+
+## Connect it (working configs)
+
+**Assimilis / Hermes**: `data/home/config.yaml` in the Assimilis repo, then `/reload-mcp` (or restart Assimilis):
+
+```yaml
+mcp_servers:
+  assimilis-design:
+    command: C:/Program Files/nodejs/node.exe   # full path: a bare `node` makes Hermes fetch its own Node, which hangs on Windows
+    args:
+    - C:\Users\shaki\Desktop\Assimilis-Design\mcp\server.mjs
+    connect_timeout: 60
+```
+
+**Claude Code**:
+
+```powershell
+claude mcp add assimilis-design -- node C:\Users\shaki\Desktop\Assimilis-Design\mcp\server.mjs
+```
+
+**Codex** (`~/.codex/config.toml`):
+
+```toml
+[mcp_servers.assimilis-design]
+command = "node"
+args = ['C:\Users\shaki\Desktop\Assimilis-Design\mcp\server.mjs']
+```
+
+### Settings (all optional)
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `ASSIMILIS_PROVIDER_URL` | `http://127.0.0.1:8780/api/public/assimilis/v1` | Where models come from |
+| `ASSIMILIS_PROVIDER_KEY` | read from Assimilis settings | Bearer key for that provider |
+| `ASSIMILIS_PROVIDER_KEY_FILE` | — | Other path to `assimilis-provider-key.json` |
+| `ASSIMILIS_DESIGN_PORT` | `4181` | Daemon port |
+| `ASSIMILIS_DESIGN_NO_AUTOSTART` | — | `1` = never start the daemon, only use a running one |
+| `ASSIMILIS_DESIGN_BROWSER` | Edge, then Chrome | Browser used for exports |
+| `OD_DATA_DIR` | `./.od` | Where projects and exports are stored |
 
 ## Run
 
-```bash
-# Run the zero-dependency MCP server (works immediately, even before pnpm install)
-./start.sh --mcp          # Windows: .\start.ps1 --mcp
-
-# Run the full local design studio (installs deps & builds workspace on first run)
-./start.sh                # Windows: start.bat or .\start.ps1
-
-# Run tests
-npm test                  # or ./start.sh --test
+```powershell
+.\start.ps1            # MCP server on stdio (the default)
+.\start.ps1 --daemon   # only the headless daemon on :4181
+.\start.ps1 --build    # pnpm install + build the daemon and core packages
+.\start.ps1 --test     # repo tests
 ```
 
-## Plug into Assimilis V4 (Pre-Wired `assimilis-design` Forge Slot)
+## What was removed
 
-Assimilis V4 already includes a pre-wired `assimilis-design` Forge slot. Point it at this folder and all Assimilis Design tools hot-mount immediately and project a live Grid Object onto Assimilis World:
+* The whole web studio `apps/web`, the launcher tools `tools/dev` and `tools/serve`, the web-only packages
+  `components`, `host` and `metatool`, the Edge-window launcher, and every start mode that opened a UI.
+* From the daemon: the Vela login/wallet/AMR routes, Codex pets and community pet sync, the cloud deploy routes
+  (Vercel / Cloudflare Pages), the daemon's own memory (routes and background extraction; Assimilis owns memory),
+  and the automations routes. Outbound telemetry and the cloud collab server were already disabled.
+* Still there but unused: deeper Vela/AMR and collab code that the agent protocol and share planner import.
+  It is a candidate for a later pass.
 
-```bash
-# Via Assimilis V4 CLI
-./start.sh --cli forge-register-harness --id assimilis-design --path /path/to/assimilis-design
-```
+## Windows notes
 
-Or via HTTP:
+* `scripts/postinstall.mjs` uses `shell: true` on Windows, so `pnpm.cmd` spawns on Node 20.12+/24.
+* `pnpm-workspace.yaml` sets `strictDepBuilds: false` so pnpm 12 builds `better-sqlite3` and `sharp`.
+* Exports need Microsoft Edge or Google Chrome installed (Edge ships with Windows).
 
-```bash
-curl -X POST http://127.0.0.1:8780/api/forge/harnesses \
-  -H 'Content-Type: application/json' \
-  -d '{"id":"assimilis-design","path":"/path/to/assimilis-design"}'
-```
+## Brand
+
+`brand/assimilis-design-icon.svg` (with `-256.png` and `.ico`): the "A" mark on a solid rounded square, used
+everywhere the app is shown.
 
 ## License
 
-Apache License 2.0 — see [LICENSE](./LICENSE). Derived from OpenDesign (`wearecyberrock/open-design`).
+Apache License 2.0, see [LICENSE](./LICENSE). Derived from OpenDesign (`wearecyberrock/open-design`).

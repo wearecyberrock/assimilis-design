@@ -877,7 +877,6 @@ import {
 } from './live-artifacts/http-helpers.js';
 import { registerConnectorRoutes } from './connectors/routes.js';
 import { registerActiveContextRoutes } from './routes/active-context.js';
-import { registerAutomationRoutes } from './routes/automation.js';
 import { registerAttributionRoutes } from './routes/attribution.js';
 import { registerDaemonRoutes } from './routes/daemon.js';
 import { registerGenuiRoutes } from './routes/genui.js';
@@ -891,7 +890,6 @@ import { registerXaiRoutes } from './routes/xai.js';
 import { registerLiveArtifactRoutes } from './routes/live-artifact.js';
 import { registerDeliverableSyntaxToolRoutes } from './routes/deliverable-syntax-tool.js';
 import { registerDesignSystemToolRoutes } from './routes/design-system-tool.js';
-import { registerDeployRoutes, registerDeploymentCheckRoutes } from './routes/deploy.js';
 import { registerMediaRoutes } from './routes/media.js';
 import { registerProjectRoutes, registerProjectArtifactRoutes, registerProjectFileRoutes, registerProjectUploadRoutes, createEnforceWorkspaceProjectMutation } from './routes/project/index.js';
 import { registerProjectChatArtifactRoutes } from './routes/project/chat-artifacts.js';
@@ -909,7 +907,6 @@ import { associateRunProducedFiles } from './runtimes/run-produced-files.js';
 import { chatArtifactCaptureResultProps } from './chat-artifacts/telemetry.js';
 import { freezeAndRenderChatArtifactCovers } from './chat-artifacts/cover.js';
 import { setMessageArtifactHtmlVersionIds } from './chat-artifacts/store.js';
-import { registerVelaRoutes } from './routes/vela.js';
 import { registerFinalizeRoutes, registerImportRoutes, registerProjectExportRoutes } from './import-export-routes.js';
 import { registerHandoffRoutes } from './routes/handoff.js';
 
@@ -925,7 +922,6 @@ import { createBrowserSessionService } from './browser-sessions.js';
 import { registerSocialShareRoutes } from './routes/social-share.js';
 import { registerOpenDesignPublicMetadataRoutes } from './routes/open-design-public-metadata.js';
 import { registerWhatsNewRoutes } from './routes/whats-new.js';
-import { registerMemoryRoutes } from './routes/memory.js';
 import {
   createCollabPresenceCloudClient,
   registerCollabPresenceRoutes,
@@ -8359,16 +8355,6 @@ export async function startServer({
   }, 15_000);
   teamResourcesPollTimer.unref?.();
 
-  registerMemoryRoutes(app, {
-    http: { createSseResponse, requireLocalDaemonRequest },
-    paths: { RUNTIME_DATA_DIR, PROJECT_ROOT, PROJECTS_DIR },
-    appConfig: { readAppConfig },
-  });
-
-  registerAutomationRoutes(app, {
-    paths: { RUNTIME_DATA_DIR },
-  });
-
   // Reconcile follow-up — the inline POST /api/projects body that lived
   // on garnet (with baseDir privilege check, linkedDirs validation,
   // template snapshot seeding, plugin snapshot resolution with default
@@ -9923,15 +9909,6 @@ export async function startServer({
     PLUGIN_PREVIEWS_ROUTE,
     express.static(PLUGIN_PREVIEWS_DIR, { maxAge: '1d', immutable: false }),
   );
-  registerDeployRoutes(app, {
-    db,
-    http: httpDeps,
-    paths: pathDeps,
-    ids: idDeps,
-    deploy: deployDeps,
-    projectStore: projectStoreDeps,
-    authorizeProjectRequest,
-  });
   registerFinalizeRoutes(app, {
     db,
     http: httpDeps,
@@ -9949,13 +9926,6 @@ export async function startServer({
     conversations: conversationDeps,
     validation: validationDeps,
     handoff: handoffDeps,
-    authorizeProjectRequest,
-  });
-  registerDeploymentCheckRoutes(app, {
-    db,
-    http: httpDeps,
-    deploy: deployDeps,
-    projectStore: projectStoreDeps,
     authorizeProjectRequest,
   });
   app.use('/frames', express.static(FRAMES_DIR));
@@ -10036,15 +10006,6 @@ export async function startServer({
     research: researchDeps,
     authorizeProjectRequest,
     authorizeProjectToolRequest,
-  });
-
-  const velaRoutesLifecycle = registerVelaRoutes(app, {
-    paths: { RUNTIME_DATA_DIR },
-    appConfig: { readAppConfig },
-    http: { getPublicBaseUrl },
-    env: process.env,
-    onCredentialStateObserved: refreshWorkspaceHubAccountIdentity,
-    verifyWorkspaceReadAuthority,
   });
 
   const allowScopedPluginReplace = (
@@ -15562,94 +15523,7 @@ export async function startServer({
       agentStdoutTail = `${agentStdoutTail}${chunk}`.slice(-2000);
     });
 
-    // ---- Memory: assistant-reply capture for LLM extraction --------------
-    // Hand the extractor the guarded, rendered reply (`memoryReplyText`, fed
-    // through `send()` from either the `agent` text_delta or the `stdout`
-    // channel), NOT the child's raw stdout. For stream-json agents (Claude Code)
-    // raw stdout is JSONL transport — system:init, stream_event thinking deltas,
-    // hook_started/hook_response frames — none of which is the reply; mining it
-    // produced empty extractions that, near-identical across a build's re-fires,
-    // caused the same turn to be re-analyzed dozens of times.
-    child.on('close', () => {
-      const userMsg = typeof message === 'string' ? message : '';
-      // Forward the chat agent id so memory-llm.pickProvider can
-      // constrain its auto-pick to the chat protocol's family — keeps
-      // a Claude Code (anthropic) chat from triggering OpenAI/gpt-4o-
-      // mini extraction in the background just because the user has
-      // an OpenAI key parked in media-config.
-      //
-      // Normalize the run-scoped BYOK provider shape for the memory extractor.
-      // The raw secret never enters the persisted run body; it is held only by
-      // this run closure while the child is alive.
-      const memoryChatProvider: {
-        provider?: string;
-        apiKey?: string;
-        baseUrl?: string;
-        apiVersion?: string;
-        model?: string;
-        requiresApiKey?: boolean;
-      } | null = byokProvider
-        ? {
-            provider: (byokProvider as { protocol?: string }).protocol ?? undefined,
-            apiKey: (byokProvider as { apiKey?: string }).apiKey,
-            baseUrl: (byokProvider as { baseUrl?: string }).baseUrl,
-            apiVersion: (byokProvider as { apiVersion?: string }).apiVersion,
-            model: typeof safeModel === 'string' ? safeModel : undefined,
-            requiresApiKey: (byokProvider as { requiresApiKey?: boolean }).requiresApiKey,
-          }
-        : null;
-      const memoryOptions = {
-        extractionOrigin: { projectId: run.projectId, conversationId: run.conversationId, runId: run.id, assistantMessageId: run.assistantMessageId },
-        projectRoot: PROJECT_ROOT,
-        chatAgentId: typeof agentId === 'string' ? agentId : null,
-        chatModel: typeof safeModel === 'string' ? safeModel : null,
-        // Forward the per-call BYOK provider snapshot so pickProvider()
-        // can run "Same as chat" extraction against the user's actual
-        // provider/endpoint/model instead of falling back to defaults.
-        chatProvider: memoryChatProvider,
-        // Scope the extractor's duplicate-turn de-dup to this conversation, so a
-        // re-fired turn collapses but an identical (message, reply) in another
-        // conversation is still examined.
-        conversationId: run.conversationId ?? null,
-      };
-      void import('./memory-llm.js')
-        .then(({ extractWithLLM, distillAnnotationsToMemory }) => {
-          // Read the reply HERE, in the post-import microtask, not in the
-          // synchronous close handler: the Claude stream flush is a later
-          // 'close' listener, so deferring the read lets flush() emit the reply's
-          // final buffered frame first and a reply that ends without a trailing
-          // newline isn't truncated.
-          const captured = memoryReplyText;
-          const generalPass = extractWithLLM(
-            RUNTIME_DATA_DIR,
-            {
-              userMessage: userMsg,
-              assistantMessage: captured,
-            },
-            memoryOptions,
-          );
-          // Auto-distill any inline preview feedback (comments / highlights /
-          // drawn marks) from this turn into durable feedback + rule memory.
-          // This closes the "interaction → memory" loop automatically: the
-          // agent no longer has to propose a rule and the user no longer has
-          // to click Keep — a review turn that carried annotations mines
-          // itself in the background and writes straight to the store.
-          const annotationPass =
-            safeCommentAttachments.length > 0
-              ? distillAnnotationsToMemory(
-                  RUNTIME_DATA_DIR,
-                  {
-                    annotations: safeCommentAttachments,
-                    userMessage: userMsg,
-                    assistantMessage: captured,
-                  },
-                  memoryOptions,
-                )
-              : Promise.resolve([]);
-          return Promise.allSettled([generalPass, annotationPass]);
-        })
-        .catch((err) => console.warn('[memory-llm] background failed', err));
-    });
+    // (Assimilis Design keeps no memory of its own: Assimilis owns memory.)
 
     // Critique Theater branch (M0 dark launch, default disabled).
     // Only plain-stream adapters are routed through runOrchestrator in v1.
@@ -18847,7 +18721,6 @@ export async function startServer({
       if (daemonShutdownPromise) return daemonShutdownPromise;
       daemonShutdownPromise = (async () => {
         daemonShuttingDown = true;
-        await velaRoutesLifecycle.close();
         amrTerminalReportDelivery.stop();
         clearTerminalTelemetryFallbackTimers();
         const shutdownGraceMs = resolveChatRunShutdownGraceMs();

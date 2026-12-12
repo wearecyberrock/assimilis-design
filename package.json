@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Assimilis Design — de-bloated, local-first AI design studio and MCP harness derived from OpenDesign for Assimilis V4.",
+  "description": "Assimilis Design — MCP-only design engine for Assimilis (headless daemon, skills, design systems, exports). Derived from OpenDesign (Apache-2.0).",
   "license": "Apache-2.0",
   "bin": {
     "assimilis-design": "./apps/daemon/bin/od.mjs"
@@ -11,18 +11,13 @@
   "scripts": {
     "bootstrap": "node ./scripts/postinstall.mjs",
     "build": "node ./scripts/postinstall.mjs",
-    "dev": "OPEN_DESIGN_TELEMETRY=0 POSTHOG_DISABLED=1 pnpm exec tools-dev",
-    "serve": "OPEN_DESIGN_TELEMETRY=0 POSTHOG_DISABLED=1 pnpm exec tools-serve",
-    "daemon": "OPEN_DESIGN_TELEMETRY=0 POSTHOG_DISABLED=1 pnpm --filter @open-design/daemon run daemon",
-    "web": "OPEN_DESIGN_TELEMETRY=0 POSTHOG_DISABLED=1 pnpm --filter @open-design/web run dev",
+    "start": "node ./mcp/server.mjs",
     "mcp": "node ./mcp/server.mjs",
+    "daemon": "node ./apps/daemon/dist/cli.js --port 4181 --no-open",
     "test": "node --test tests/mcp.test.mjs"
   },
   "devDependencies": {
-    "@open-design/components": "workspace:*",
     "@open-design/daemon": "workspace:*",
-    "@open-design/tools-dev": "workspace:*",
-    "@open-design/tools-serve": "workspace:*",
     "@types/node": "20.19.39",
     "tsx": "4.22.3",
     "yaml": "2.9.0"

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Assimilis Design workspace builder (builds only the de-bloated core packages, daemon, and dev/serve tools).
+ * Assimilis Design workspace builder (builds the core packages and the headless daemon).
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -11,9 +11,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const TARGETS = [
   'packages/release',
   'packages/contracts',
-  'packages/components',
   'packages/platform',
-  'packages/host',
   'packages/registry-protocol',
   'packages/agui-adapter',
   'packages/plugin-runtime',
@@ -22,8 +20,6 @@ const TARGETS = [
   'packages/sidecar',
   'packages/diagnostics',
   'apps/daemon',
-  'tools/dev',
-  'tools/serve',
 ];
 
 const pnpmCmd = process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm';

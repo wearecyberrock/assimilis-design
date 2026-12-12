@@ -1,16 +1,13 @@
 #!/usr/bin/env bash
-# Assimilis Design launcher. Usage: ./start.sh [--mcp | --daemon | --web | --build | --test]
+# Assimilis Design launcher. Assimilis Design is an MCP server only.
+# Usage: ./start.sh [--mcp (default) | --daemon | --build | --test]
 set -euo pipefail
 cd "$(dirname "$0")"
 export OPEN_DESIGN_TELEMETRY=0
 export POSTHOG_DISABLED=1
-export PORT="${ASSIMILIS_DESIGN_PORT:-4180}"
+export ASSIMILIS_DESIGN_PORT="${ASSIMILIS_DESIGN_PORT:-4181}"
 
-case "${1:-}" in
-  --mcp)
-    shift
-    exec node mcp/server.mjs "$@"
-    ;;
+case "${1:---mcp}" in
   --test)
     shift
     exec node --test tests/mcp.test.mjs "$@"
@@ -22,15 +19,9 @@ case "${1:-}" in
   --daemon)
     [ -d node_modules ] || pnpm install
     [ -f apps/daemon/dist/cli.js ] || pnpm run build
-    exec pnpm run daemon
-    ;;
-  --web)
-    [ -d node_modules ] || pnpm install
-    exec pnpm run web
+    exec node apps/daemon/dist/cli.js --port "$ASSIMILIS_DESIGN_PORT" --no-open
     ;;
   *)
-    [ -d node_modules ] || pnpm install
-    [ -f apps/daemon/dist/cli.js ] || pnpm run build
-    exec pnpm run dev
+    exec node mcp/server.mjs
     ;;
 esac
